@@ -38,3 +38,53 @@ A. Process context switching
 B. Thread context switching
     Process A
     Thread 1 → Thread 2
+
+
+Actual context-switching process inside an operating system
+    Step 1 — Interrupt or scheduling event
+    Step 2 — Enter kernel mode
+    Step 3 — Save execution state
+    Step 4 — Update scheduling information
+    Step 5 — Scheduler selects the next task
+    Step 6 — Restore execution state
+    Step 7 — Resume execution
+
+
+==========================
+Context switching overhead
+==========================
+
+Suppose your server has:
+    - 4 CPU cores.
+    - 1,000 runnable threads.
+    - CPU-intensive work.
+
+Imagine the operating system frequently switches between these threads.
+
+Each context switch consumes some CPU time.
+
+That time could otherwise have been spent executing application instructions.
+
+This is called context switching overhead.
+
+
+What happens if we create too many threads?
+    4 CPU cores
+    1000 threads
+
+If many threads are runnable, the operating system must schedule them.
+
+This can lead to:
+    - More context switches.
+    - More scheduling overhead.
+    - Higher memory usage.
+    - More lock contention.
+    - Lower cache efficiency.
+    - Reduced application throughput.
+
+
+Q. What information is saved during context switching?
+
+Q. Why is context switching expensive?
+    Because it involves execution-state management, scheduler overhead and potentially 
+    reduced cache and TLB efficiency.

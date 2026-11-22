@@ -1,0 +1,98 @@
+CPU scheduling is the operating-system mechanism that selects a process or thread from 
+the ready queue and allocates CPU execution time to it.
+
+The operating system needs to decide:
+    - Which task executes first?
+    - How long should it execute?
+    - Should it be interrupted?
+    - Which task should execute next?
+
+
+          Processes / Threads
+                   |
+                   v
+               Ready Queue
+                   |
+                   v
+             CPU Scheduler
+                   |
+                   v
+               Dispatcher
+                   |
+                   v
+                CPU Core
+                   |
+                   v
+               Execution
+
+
+======================
+Types of CPU Scheduling
+======================
+
+A. Non-preemptive scheduling
+    Once a process gets the CPU, it continues executing until it finishes its CPU burst or voluntarily blocks.
+
+Advantages:
+    - Simpler scheduling.
+    - Less preemption-related overhead.
+    - Easier to reason about execution.
+Disadvantages:
+    - Long-running tasks can delay short tasks.
+    - Poor response time for interactive workloads
+
+B. Preemptive scheduling
+    The operating system can interrupt a running process and allocate the CPU to another process.
+
+    CPU → P1
+        |
+        v
+    P2 arrives
+        |
+        v
+    Scheduler preempts P1
+        |
+        v
+    CPU → P2
+
+Advantages:
+    - Better responsiveness.
+    - Higher-priority or more urgent tasks can get CPU time.
+    - Useful for interactive and time-sharing systems.
+Disadvantages:
+    - More scheduling and context-switching overhead.
+    - More complex implementation.
+    - Shared-state synchronization becomes important.
+
+
+==========================================
+Algorithm 1 — FCFS (First Come First Serve)
+==========================================
+
+The process that arrives first gets the CPU first.
+
+It follows FIFO (First In, First Out) ordering.
+
+0       5       8       10
+|  P1   |  P2   |  P3   |
+
+
+==========================================
+Algorithm 2 — SJF (Shortest Job First)
+==========================================
+
+The process with the shortest CPU burst time among the currently available processes gets the CPU first.
+
+Unlike FCFS, SJF does not necessarily execute processes in arrival order.
+
+0        7   8    10       14
+|   P1   |P4 | P3 |   P2   |
+
+
+==========================================
+Algorithm 3 — SRTF (Shortest Remaining Time First)
+==========================================
+
+The process with the shortest remaining CPU execution time gets the CPU.
+The key difference is that the currently executing process can be interrupted when a 
+new process arrives with a shorter remaining time.
