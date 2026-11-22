@@ -1,0 +1,199 @@
+Hypertext Transfer Protocol.
+
+
+POST /api/login HTTP/1.1
+Host: api.mybank.com
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOi...
+Accept: application/json
+
+{
+    "username": "shrikant",
+    "password": "password123"
+}
+
+
+HTTP request anatomy
+1. Request line
+    POST /api/login HTTP/1.1
+    Method, path and HTTP version
+
+2. Headers
+    Host, Content-Type, Authorization, Accept
+    Additional information about the request
+
+3. Blank line
+    Separates headers from the body.
+
+4. Request body
+    JSON containing username and password.
+    The data sent to the server, when applicable
+
+
+Header           | Purpose
+-----------------|-----------------------------
+Host             | Target hostname
+Content-Type     | Format of request body
+Accept           | Response formats accepted
+Authorization    | Authentication credentials
+User-Agent       | Client information
+Cookie           | Cookies sent by the client
+Content-Length   | Body length in bytes
+
+
+============
+HTTP methods
+============
+
+Method   | Purpose                                  | Example
+---------|------------------------------------------|---------------------------
+GET      | Retrieve data                            | Get user profile
+POST     | Submit data or trigger processing        | Create an order
+PUT      | Replace a resource                       | Replace user profile
+PATCH    | Partially update a resource              | Update email
+DELETE   | Delete a resource                        | Delete account
+HEAD     | Retrieve headers without response body   | Check resource metadata
+OPTIONS  | Discover communication options           | CORS preflight
+
+
+==================
+HTTP status codes
+==================
+
+Range | Category       | Meaning
+------|----------------|-----------------------------------------------
+1xx   | Informational  | Request processing continues
+2xx   | Success        | Request succeeded
+3xx   | Redirection    | Further action or redirection
+4xx   | Client error   | Problem with request or client permissions
+5xx   | Server error   | Server failed to fulfill a valid request
+
+
+Code | Meaning                    | Example
+-----|----------------------------|-----------------------------------------------
+200  | OK                         | Successful GET
+201  | Created                    | User created
+202  | Accepted                   | Background job accepted
+204  | No Content                 | Successful DELETE without body
+301  | Moved Permanently          | Permanent redirect
+302  | Found                      | Temporary redirect
+304  | Not Modified               | Cached resource still valid
+400  | Bad Request                | Invalid request
+401  | Unauthorized               | Missing or invalid authentication
+403  | Forbidden                  | Authenticated but not allowed
+404  | Not Found                  | User does not exist
+409  | Conflict                   | Duplicate resource or state conflict
+422  | Unprocessable Content      | Request validation failed
+429  | Too Many Requests          | Rate limit exceeded
+500  | Internal Server Error      | Unexpected application error
+502  | Bad Gateway                | Gateway received an invalid upstream response
+503  | Service Unavailable        | Service temporarily unavailable
+504  | Gateway Timeout            | Gateway did not receive a timely upstream response
+
+
+=========================
+HTTP cookies and sessions
+=========================
+
+HTTP is fundamentally stateless.
+
+How does the server know these requests belong to the same user?
+    Applications commonly use cookies and sessions, or tokens such as JWTs.
+
+
+A. Cookies
+    A small piece of data stored by the browser and sent with matching requests according to its domain, path, security and SameSite rules.
+
+Server response:
+    HTTP/1.1 200 OK
+    Set-Cookie: session_id=abc123; HttpOnly; Secure; SameSite=Lax
+
+Browser sends it on a later matching request:
+    GET /profile HTTP/1.1
+    Cookie: session_id=abc123
+
+
+Attribute | Purpose
+----------|---------------------------------------------
+HttpOnly  | Prevents JavaScript from reading the cookie
+Secure    | Sends cookie only over secure connections
+SameSite  | Controls cross-site cookie sending
+Max-Age   | Cookie lifetime
+Domain    | Cookie domain scope
+Path      | Cookie path scope
+
+
+B. Server-side sessions
+    In a traditional session-based architecture:
+    1. User logs in.
+    2. Server creates a session.
+    3. Server stores session information in a database or Redis.
+    4. Server sends a session ID to the browser in a cookie.
+    5. Browser sends the cookie with subsequent requests.
+    6. Server looks up the session ID and identifies the user.
+
+
+C. JWT authentication
+    JWT stands for JSON Web Token.
+
+    A JWT commonly contains:
+    - Header
+    - Payload
+    - Signature
+
+    {
+        "sub": "101",
+        "role": "customer",
+        "exp": 1790000000
+    }
+
+
+
+==================
+Connection pooling
+==================
+Creating a brand-new database connection for every request is expensive.
+Instead, we maintain a pool of reusable database connections.
+
+==================
+curl -i -X POST http://127.0.0.1:8000/login \
+-H "Content-Type: application/json" \
+-d '{"username":"admin","password":"secret"}'
+
+-i displays response headers.
+-X POST specifies the HTTP method.
+-H supplies an HTTP header.
+-d supplies the request body.
+
+
+
+Scenario 1: Your API is taking 2 seconds to respond, but database queries take only 50 ms.
+
+Possible causes:
+- Network latency.
+- Connection establishment overhead.
+    The application spends additional time and resources repeatedly creating new connections instead of reusing existing connections.
+- Application processing.
+- External API delays.
+- Connection pool exhaustion.
+    All available connections in the connection pool are currently occupied, and new requests cannot obtain a connection.
+- Queueing and thread/event-loop contention
+
+
+Scenario 2: Users receive HTTP 429.
+    This means the server is applying rate limiting. The client should respect Retry-After when provided and use controlled retries with backoff.
+
+Scenario 3: Your API creates duplicate payments when users retry requests.
+    Use an idempotency key and persist the result associated with that key. Concurrent duplicate requests must be handled safely, usually through database constraints or transactions.
+
+
+Scenario 4: Your database connections are exhausted.
+    Investigate:
+    - Connection pool sizing.
+    - Connections not being returned.
+    - Long-running transactions.
+    - Number of application workers and instances.
+    - Database connection limits.
+
+
+

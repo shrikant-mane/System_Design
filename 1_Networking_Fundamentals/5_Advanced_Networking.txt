@@ -1,0 +1,260 @@
+===============
+Forward proxy
+===============
+
+sits between a client and the destination servers
+
+Client -> Forward Proxt -> Internet
+
+===============
+Reverse proxy
+===============
+
+sits in front of backend servers
+
+               Clients
+                  |
+                  v
+             Reverse Proxy
+                  |
+          +-------+-------+
+          |       |       |
+          v       v       v
+        API 1   API 2   API 3
+
+The reverse proxy:
+    - Receives incoming requests.
+    - Forwards requests to backend servers.
+    - Can terminate TLS.
+    - Can apply routing rules.
+    - Can perform authentication or other policy checks, depending on configuration.
+    - Can hide internal server addresses.
+
+
+Examples of reverse proxy software:
+    - NGINX
+    - HAProxy
+    - Envoy
+    - Traefik
+
+AWS Application Load Balancer also performs reverse-proxy-like HTTP routing functions.
+
+https://api.mybank.com
+          |
+          v
+       NGINX
+          |
+          +------------------+
+          |                  |
+          v                  v
+    FastAPI Instance 1  FastAPI Instance 2
+
+
+=============================================
+Reverse proxy vs Load balancer vs API Gateway
+=============================================
+
+Feature                 | Reverse Proxy | Load Balancer       | API Gateway
+------------------------|---------------|--------------------|----------------------------
+Forward requests        | Yes           | Yes                | Yes
+Distribute traffic      | Can           | Core responsibility| May integrate with load balancing
+TLS termination         | Common        | Common             | Supported
+API authentication      | Possible      | Not its primary role | Common capability
+Rate limiting           | Possible      | Product-dependent  | Common capability
+API version management  | Possible      | Not typical        | Common capability
+Backend routing         | Yes           | Yes                | Yes
+
+
+==================================
+NAT – Network Address Translation
+==================================
+It allows private network resources to communicate with external networks by translating network addresses.
+
+
+==================================
+Internet Gateway vs NAT Gateway
+==================================
+
+Feature                              | Internet Gateway                         | NAT Gateway
+-------------------------------------|------------------------------------------|---------------------------------------------
+Purpose                              | VPC internet connectivity                | Outbound internet access for private resources
+Attached to                          | VPC                                      | Deployed in a subnet
+Public subnet use                    | Yes                                      | Usually deployed in a public subnet
+Private subnet outbound access       | Not by itself                            | Yes
+Unsolicited inbound access to private EC2 | Not automatically                    | No
+Public IPv4 translation              | Supports public IPv4 connectivity       | Performs source NAT for outbound IPv4 traffic
+
+
+==================================
+Firewall, Security Groups and NACL
+==================================
+Security Groups
+    Security Groups are stateful virtual firewalls associated with AWS resources such as EC2 instances and load balancers.
+
+Example:
+    ALB Security Group
+    Inbound:
+    443 → 0.0.0.0/0
+
+    FastAPI Security Group
+    Inbound:
+    8000 → ALB Security Group
+
+    Database Security Group
+    Inbound:
+    5432 → FastAPI Security Group
+
+
+Network ACL (NACL) (Network Access Control List)
+    NACLs are stateless firewalls associated with subnets.
+
+    They support:
+    - Inbound rules.
+    - Outbound rules.
+    - Allow rules.
+    - Deny rules.
+
+Feature          | Security Group                               | NACL
+-----------------|----------------------------------------------|-----------------------------------
+Level            | Resource/network interface                   | Subnet
+Stateful         | Yes                                          | No
+Rules            | Allow rules                                  | Allow and deny rules
+Rule evaluation  | All applicable rules                         | Rules evaluated in numerical order
+Return traffic   | Automatically allowed for tracked connections| Must be explicitly allowed by rules
+
+
+If your Security Group allows inbound TCP 443 but your NACL blocks the traffic, will the request succeed?
+    No. Both controls must permit the relevant traffic.
+
+
+==================================
+WebSockets vs HTTP Polling vs SSE
+==================================
+A. HTTP polling
+    The client repeatedly asks the server for updates.
+
+    Client → Server: Any new location?
+    Server → Client: Location A
+
+    Client → Server: Any new location?
+    Server → Client: Location B
+
+    Client → Server: Any new location?
+    Server → Client: Location C
+
+
+B. Server-Sent Events (SSE)
+    SSE allows the server to push events to the client over a long-lived HTTP connection.
+    Communication is one-way
+
+    Client ----------------> Server
+        Establish connection
+
+    Client <---------------- Server
+        Location update
+
+    Client <---------------- Server
+        Location update
+
+    Client <---------------- Server
+        Location update
+
+
+C. WebSockets
+    WebSockets provide full-duplex communication over a persistent connection.
+    Both client and server can send messages whenever needed.
+
+
+Feature                | Polling                  | SSE                         | WebSocket
+-----------------------|--------------------------|-----------------------------|-----------------------------
+Communication          | Repeated requests        | Server → Client             | Two-way
+Persistent connection  | Not necessarily          | Yes                         | Yes
+Real-time behavior     | Depends on interval      | Yes                         | Yes
+Complexity             | Low                      | Medium                      | Higher
+Typical use            | Periodic refresh         | Notifications               | Chat, gaming, live collaboration
+
+
+==============================
+CDN – Content Delivery Network
+==============================
+    A CDN distributes cached content across geographically distributed edge locations.
+
+                 Origin Server
+                    (Mumbai)
+                       |
+                CDN Distribution
+                       |
+        +--------------+--------------+
+        |              |              |
+        v              v              v
+    India Edge     US Edge       Australia Edge
+        |              |              |
+        v              v              v
+      Users          Users           Users
+
+
+If the Australian user requests an image:
+    1. Browser requests the image.
+    2. CDN checks its cache at the appropriate edge.
+    3. If cached, CDN returns it directly.
+    4. If not cached, CDN retrieves it from the origin (subject to cache configuration).
+    5. CDN may cache the result for future requests.
+
+
+Cache hit vs cache miss
+User → CDN Edge → Cached Image
+User → CDN Edge → Origin Server
+
+Why do we use CDN?
+    - Reduce latency.
+    - Reduce origin server load.
+    - Improve content delivery.
+    - Handle large traffic volumes.
+    - Improve resilience for cached content.
+
+
+AWS CDN
+    AWS provides CloudFront, a CDN service.
+
+User
+  |
+  v
+Route 53
+  |
+  v
+CloudFront
+  |
+  +----------------------+
+  |                      |
+  v                      v
+S3 Bucket             ALB
+Static files          Dynamic APIs
+                         |
+                         v
+                     FastAPI
+
+
+==============================
+Production failure scenarios
+==============================
+
+Scenario                         | Likely issue                         | Investigation
+---------------------------------|--------------------------------------|-------------------------------------------------------------
+Users cannot reach API           | DNS or network                       | DNS records, routes, security groups
+Private EC2 cannot install packages | NAT configuration                  | NAT state, route table, NACL
+ALB returns 502                  | Invalid or failed target response    | Target health, application logs, target protocol
+WebSocket disconnects             | Connection or infrastructure issue   | Idle timeouts, reconnect logic, network stability
+Images load slowly               | CDN cache miss or origin latency     | Cache hit ratio, origin latency, cache policy
+Database is exposed publicly     | Security configuration               | DB subnet, security groups, public accessibility
+
+
+What is the difference between a forward proxy and reverse proxy?
+Why do we need a reverse proxy if we already have a load balancer?
+What is the difference between NAT Gateway and Internet Gateway?
+Why should a database reside in a private subnet?
+What is the difference between Security Groups and NACLs?
+When would you choose WebSockets instead of SSE?
+Why do applications use CDN?
+How would you design a real-time driver-location system for Uber?
+If you have 10 million users worldwide, how would you reduce image delivery latency?
+How would you prevent a public user from directly accessing your private FastAPI EC2 instance?

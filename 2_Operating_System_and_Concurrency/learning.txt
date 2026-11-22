@@ -1,0 +1,11 @@
+Lesson	Topic	Practical
+1	Process vs Thread	Python multiprocessing and threading
+2	Concurrency vs Parallelism	Run multiple tasks
+3	Context Switching	CPU scheduling and experiments
+4	CPU Scheduling	FCFS, SJF, Round Robin, Priority
+5	Synchronization	Mutex, Lock, Semaphore
+6	Concurrency Problems	Deadlock, Livelock, Starvation, Race Conditions
+7	I/O-bound vs CPU-bound	Benchmark Python workloads
+8	Synchronous vs Asynchronous	asyncio and FastAPI
+9	Memory Management	Stack, Heap, Virtual Memory, Paging
+10	Python Concurrency Toolkit	threading, multiprocessing, asyncio, concurrent.futures

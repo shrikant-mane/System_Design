@@ -1,0 +1,139 @@
+============
+Process
+============
+A process is an instance of a running program that has its own virtual address space 
+and operating-system-managed resources.
+
+The process gets resources such as:
+    - Process ID (PID).
+    - Virtual memory address space.
+    - Code and data sections.
+    - Heap memory.
+    - Stack for its initial thread.
+    - Open file descriptors or handles.
+    - Other operating-system resources.
+
+Process ID:
+    ps aux
+    ps aux | grep python
+
+
+Thread:
+    A thread is the smallest unit of execution that the operating system schedules within a process.
+    A process can contain one or multiple threads.
+
+        Python Application (Process)
+        │
+        ├── Main Thread
+        ├── Worker Thread 1
+        ├── Worker Thread 2
+        └── Worker Thread 3
+
+
+    They share many process resources, including:
+        - Heap memory.
+        - Global variables.
+        - Open files.
+        - Process-level resources.
+
+    Each thread has its own:
+        - Thread ID.
+        - Stack.
+        - CPU register state.
+        - Program counter.
+
+| Feature             | Process                              | Thread                                  |
+|---------------------|--------------------------------------|-----------------------------------------|
+| Definition          | Running program instance             | Execution unit within a process         |
+| Memory              | Separate virtual address space       | Shares process memory                   |
+| Communication       | IPC mechanisms                       | Shared memory is readily available      |
+| Creation cost       | Generally higher                     | Generally lower                         |
+| Context switching   | Generally more expensive             | Generally less expensive                |
+| Isolation           | Stronger                             | Weaker                                  |
+| Failure             | Usually isolated from other processes| Can affect the entire process           |
+| Resource sharing    | Requires IPC or other mechanisms     | Shares process resources                |
+
+## race condition.
+
+example:
+
+Imagine you are designing a FastAPI application.
+
+You receive 1,000 concurrent requests.
+
+                 Incoming Requests
+                        |
+                  Load Balancer
+                        |
+             +----------+----------+
+             |          |          |
+          Worker 1   Worker 2   Worker 3
+          Process    Process    Process
+             |          |          |
+          Threads    Threads    Threads
+             |          |          |
+             +----------+----------+
+                        |
+                     Database
+
+
+Why use multiple processes?
+    - To utilize multiple CPU cores.
+    - To isolate application workers.
+    - To improve CPU-bound workload throughput.
+
+Why use threads?
+    - To overlap blocking I/O operations.
+    - To perform independent tasks concurrently.
+    - To avoid waiting for one blocking operation before starting another.
+
+
+Heap Memory:
+    Heap memory is generally shared among threads belonging to the same process.
+
+Stack Memory:
+    Stack is a memory area used to manage function calls and their execution contexts.
+    Whenever a function is called, a stack frame is created.
+
+
+Multithreading:
+
+    Process A
+    │
+    ├── Shared Heap
+    ├── Thread 1 (Own Stack)
+    ├── Thread 2 (Own Stack)
+    └── Thread 3 (Own Stack)
+
+
+Multiprocessing:
+
+    Process A             Process B
+    │                     │
+    ├── Heap A            ├── Heap B
+    ├── Stack A           ├── Stack B
+    └── Thread A          └── Thread B
+
+
+GIL = Global Interpreter Lock
+    In conventional CPython builds with the GIL enabled, the GIL ensures that only one thread 
+    at a time executes Python bytecode within a given interpreter.
+
+Important modern update: Python also supports optional free-threaded CPython builds, 
+starting experimentally in Python 3.13. Their behavior differs from conventional GIL-enabled builds.
+
+
+Q1. What is the difference between a process and a thread?
+
+    Expected points:
+        - Process is an executing program instance.
+        - Thread is an execution unit inside a process.
+        - Processes have separate virtual address spaces.
+        - Threads share process memory.
+        - Threads are generally lighter than processes.
+
+
+Q2. Can multiple threads access the same variable?
+    Yes. Threads belonging to the same process can access shared variables. 
+    However, concurrent modifications can introduce race conditions.
+

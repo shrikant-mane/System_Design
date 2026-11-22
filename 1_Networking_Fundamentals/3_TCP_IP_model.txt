@@ -1,0 +1,141 @@
+==================================
+TCP/IP, DNS, TCP handshake and TLS handshake
+==================================
+
+OSI vs TCP/IP model
+
++----------------------+----------------+------------------------------+
+| OSI Model            | TCP/IP Model   | Examples                     |
++----------------------+----------------+------------------------------+
+| 7. Application       | Application    | HTTP, DNS, SMTP              |
+| 6. Presentation      | Application    | JSON, TLS-related encryption |
+| 5. Session           | Application    | Session management           |
+| 4. Transport         | Transport      | TCP, UDP                     |
+| 3. Network           | Internet       | IP, ICMP                     |
+| 2. Data Link         | Network Access | Ethernet, Wi-Fi              |
+| 1. Physical          | Network Access | Cables, radio signals        |
++----------------------+----------------+------------------------------+
+
+OSI – 7 layers
+TCP/IP - 4 layers
+
+
+OSI = Conceptual blueprint: Helps you understand how network communication is organized.
+
+TCP/IP = Practical communication architecture: Provides the protocols that systems use to communicate.
+
+
+DNS – Domain Name System
+    DNS is like the phonebook of the Internet. It translates human-readable domain names into IP addresses.
+    api.mybank.com  →  203.0.113.10
+
+
+==========================
+Imagine your browser wants to access api.mybank.com.
+
+DNS resolution flow
+1. Browser checks its DNS cache
+   Has it recently resolved this domain?
+
+2. Operating system checks its DNS cache   
+   It may already have a cached answer.
+
+3. DNS resolver is contacted
+   Usually your configured recursive resolver, such as one provided by your ISP or a public DNS provider.
+
+4. Root DNS server
+   Directs the resolver toward the relevant top-level domain servers.
+
+5. TLD DNS server
+   For example, the .com server directs it toward the domain's authoritative DNS servers.
+
+6. Authoritative DNS server
+   Provides the record for api.mybank.com.
+
+7. Resolver returns the result
+   The answer is cached according to its TTL and returned to your browser.
+
+    
+    api.mybank.com
+        |
+        v
+    AWS Route 53
+        |
+        v
+    Application Load Balancer
+        |
+        v
+    FastAPI EC2 instances
+
+
+nslookup google.com
+dig google.com
+
+=========================
+TCP – Three-way handshake
+=========================
+
+Step 1 – SYN
+Client: "I want to establish a connection."
+
+Step 2 – SYN-ACK
+Server: "I received your request and I am ready."
+
+Step 3 – ACK
+Client: "I received your response. Let's communicate."
+
+
+=====================================
+TLS – How HTTPS secures communication
+=====================================
+
+TCP establishes a connection, but TCP alone does not encrypt your application data.
+
+That is why HTTPS uses TLS.
+
+TLS provides:
+- Encryption: protects data from being read by unauthorized parties.
+- Integrity: helps detect data modification.
+- Authentication: allows the client to verify the server's identity using its certificate.
+
+
+=============
+TLS handshake
+=============
+
+1. ClientHello 
+   Client proposes TLS versions, cipher suites and sends key-share information.
+
+2. ServerHello
+   Server selects the connection parameters and sends its key-share information.
+
+3. Server authentication
+   Server provides its certificate and proves possession of the corresponding private key.
+
+4. Key establishment
+   Client and server derive shared session keys using the negotiated cryptographic process.
+
+5. Secure communication
+   Both sides use the negotiated keys to protect application data.
+
+
+Browser → AWS → FastAPI
+1. User enters URL
+   https://api.mybank.com/login
+
+2. DNS resolution   
+   Domain resolves to the ALB's address.
+3. Network routing
+   Client packets travel through the local network, ISP and Internet toward AWS.
+4. TCP connection
+   Client establishes a TCP connection to port 443 (for HTTPS over TCP).
+5. TLS handshake
+   Client verifies the ALB's certificate and establishes secure communication.
+6. HTTP request
+   Client sends the HTTPS request to the ALB.
+7. ALB forwards traffic
+   ALB selects a healthy target and forwards the request according to its listener and target-group configuration.
+8. FastAPI processes request
+   Application validates input, executes business logic and accesses PostgreSQL if needed.
+9. Response returns
+   FastAPI responds through the ALB and the network to the client.

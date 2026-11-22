@@ -1,0 +1,58 @@
+Open Systems Interconnection
+
+• Layer 7 — Application Layer: Handles user-facing software applications and network services (e.g., HTTP, SMTP).
+• Layer 6 — Presentation Layer: Translates, encrypts, and compresses data.
+• Layer 5 — Session Layer: Manages and maintains sessions or connections between applications.
+• Layer 4 — Transport Layer: Controls end-to-end communication, data segmentation, and error checking (e.g., TCP, UDP).
+• Layer 3 — Network Layer: Handles packet creation and routing across different networks (e.g., IP).
+• Layer 2 — Data Link Layer: Manages node-to-node frame creation and local error control (e.g., Ethernet, MAC).
+• Layer 1 — Physical Layer: Transmits raw bitstreams over physical hardware media like cables or Wi-Fi.
+
+
++----------------+--------------------------------+--------------------------------+
+| Feature        | TCP                            | UDP                            |
++----------------+--------------------------------+--------------------------------+
+| Connection     | Connection-oriented            | Connectionless                 |
+| Reliability    | Reliable delivery mechanisms   | No built-in delivery guarantee |
+| Ordering       | Ordered byte stream            | No ordering guarantee          |
+| Retransmission | Yes                            | No built-in retransmission     |
+| Overhead       | Generally higher               | Generally lower                |
+| Example        | HTTPS over HTTP/1.1 or HTTP/2  | DNS commonly, live media       |
++----------------+--------------------------------+--------------------------------+
+
+Encapsulation and decapsulation
+    When your application sends data, each layer adds its own control information. This process is called encapsulation.
+
+    At the receiving end, those headers are processed and removed. This is called decapsulation.
+
++-----------------------------------+-------------------------------+
+| Problem                           | Likely Area                   |
++-----------------------------------+-------------------------------+
+| Domain cannot resolve             | DNS / Application Layer       |
+| TLS certificate error             | TLS / Security Configuration  |
+| TCP connection refused            | Transport / Server Listener   |
+| No route to destination           | Network Layer                 |
+| Incorrect local MAC resolution    | Data-link Layer               |
+| Broken cable or Wi-Fi signal      | Physical Layer                |
+| HTTP 500 response                 | Application / Backend         |
++-----------------------------------+-------------------------------+
+
+
+1. Check DNS resolution
+nslookup google.com
+
+
+2. Inspect HTTP response headers
+curl -I https://google.com
+
+
+3. Inspect the TLS connection
+curl -v https://google.com
+
+
+4. Inspect the network route
+traceroute google.com
+
+
+5. Inspect TCP connectivity to HTTPS
+nc -vz google.com 443

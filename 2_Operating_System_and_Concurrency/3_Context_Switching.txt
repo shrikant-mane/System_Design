@@ -1,0 +1,40 @@
+===================
+CONTEXT SWITCHING
+===================
+
+How does the CPU switch from executing one process or thread to another without losing 
+the previous task's execution state?
+
+Time →
+
+CPU Core 1
+
+[Firefox] [VS Code] [PostgreSQL] [Firefox] [VS Code]
+
+The CPU does not execute all three applications simultaneously.
+
+Instead, it rapidly switches between their execution contexts.
+
+The operating system does not restart from the beginning.
+
+What information is saved during context switching?
+
+| Component                         | Purpose                                           |
+|-----------------------------------|---------------------------------------------------|
+| Program Counter (PC)              | Address of the next instruction to execute        |
+| CPU Registers                     | Hold temporary values and execution data          |
+| Stack Pointer (SP)                | Points to the current stack position              |
+| Processor Status Register         | Contains processor flags and control state        |
+| Other architecture-specific state | Additional execution context                      |
+
+
+==========================
+Types of context switching
+==========================
+
+A. Process context switching
+    Process A → Process B
+
+B. Thread context switching
+    Process A
+    Thread 1 → Thread 2

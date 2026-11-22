@@ -1,0 +1,82 @@
+===========
+Concurrency
+===========
+
+Concurrency is the ability of a system to manage multiple tasks during overlapping periods of time, 
+making progress on different tasks without necessarily executing them simultaneously.
+
+
+Single CPU Core
+
+Time →
+
+Task A: [Execute] [Wait]          [Execute]
+Task B:           [Execute] [Wait]          [Execute]
+Task C:                     [Execute] [Wait]
+
+** Concurrency does not require multiple CPU cores.**
+
+
+===========
+Parallelism
+===========
+Parallelism is the simultaneous execution of multiple tasks at the same instant using 
+multiple execution resources, such as CPU cores.
+
+CPU Core 1 → Task A
+CPU Core 2 → Task B
+CPU Core 3 → Task C
+CPU Core 4 → Task D
+
+
+| Feature             | Concurrency                              | Parallelism                              |
+|---------------------|------------------------------------------|------------------------------------------|
+| Meaning             | Managing multiple tasks                  | Simultaneous execution                   |
+| CPU cores           | Can work with one core                   | Requires multiple execution resources    |
+| Execution           | Interleaved or overlapping               | Simultaneous                             |
+| Primary objective   | Responsiveness and resource utilization  | Increasing computational throughput      |
+| Common Python tools | asyncio, threading                       | multiprocessing                          |
+| Best example        | Multiple API calls waiting for responses | Processing multiple images simultaneously|
+
+
+Sequential execution.
+    2_sequential.py
+    Total time: 6.00 seconds
+
+Concurrent execution using threading.
+    2_threading_concurrent.py
+    Total time: 2.01 seconds
+
+Concurrent execution using asyncio.
+    3_async_concurrent.py
+    Total time: 2.00 seconds
+    ** asyncio.sleep() is non-blocking, whereas time.sleep() blocks the thread executing it
+
+Parallel execution using multiprocessing.
+    2_multiprocessing_parallel.py
+    Total time: 2.26 seconds
+
+    This particular example demonstrates concurrent execution of processes, 
+    but it does not prove CPU parallelism.
+
+==================================
+I/O-bound vs CPU-bound parallelism
+==================================
+
+A. I/O-bound workload
+    Examples:
+    - Calling an external API.
+    - Reading files.
+    - Querying PostgreSQL.
+    - Downloading documents.
+    - Waiting for a database response.
+
+
+B. CPU-bound workload
+    Examples:
+    - Processing large images.
+    - Performing mathematical calculations.
+    - Computing large datasets.
+    - Video encoding.
+    - CPU-intensive data transformations.
+

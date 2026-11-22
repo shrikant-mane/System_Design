@@ -1,0 +1,89 @@
+Introduction to Computer Networking
+
+System design is largely about designing components and deciding how they communicate reliably and efficiently.
+
+Types of network architectures
+
+A. Client-server architecture
+    one machine requests a service and another machine provides that service.
+
+B. Peer-to-peer (P2P) architecture
+    devices communicate directly with each other and can act as both clients and servers.
+    - BitTorrent.
+    - Decentralized file-sharing systems.
+    - Certain blockchain networks.
+
+
+Why do most banking applications use client-server architecture instead of pure P2P?
+    Answer: Because banking requires centralized authorization, transaction control, auditing, security and consistent financial records.
+
+Port	Common service
+22	    SSH
+53	    DNS
+80	    HTTP
+443	    HTTPS
+5432	PostgreSQL
+6379	Redis
+
+
+Protocol
+
+    A protocol is a set of rules that devices follow to communicate.
+
+    Examples:
+    - HTTP
+    - HTTPS
+    - TCP
+    - UDP
+    - DNS
+    - FTP
+
+
+Packet
+    Data is divided into smaller units called packets when transmitted across networks.
+
+
+Socket
+    A socket is a communication endpoint used by applications to send and receive data.
+
+=============
+Can you explain how the request travels from the mobile phone to the backend server and how the response returns?
+
+Mobile application
+
+User clicks Login. The application creates an HTTPS request.
+
+
+DNS resolution
+
+Resolves api.example.com into the IP address of your load balancer.
+
+
+Mobile network / ISP / Internet
+
+Request travels through Wi-Fi or cellular network, ISP and internet routing.
+
+
+Internet Gateway (AWS)
+
+Allows communication between your VPC and the internet, subject to routing and security controls.
+
+
+Public subnet – Application Load Balancer
+
+ALB receives the request and selects a healthy backend target.
+
+
+VPC routing
+
+The VPC routes the request to the selected EC2 instance in a private application subnet.
+
+
+FastAPI application on EC2
+
+Processes the login request, validates credentials and communicates with the database.
+
+
+Response
+
+The response travels back through the established connection, ALB and internet to the mobile application.
