@@ -1,0 +1,160 @@
+Deadlock
+A deadlock occurs when two or more threads or processes are permanently blocked because each is waiting for a resource held by another.
+    6_deadlock_example.py
+
+How do we prevent deadlocks?
+
+    Method 1 — Lock ordering (break circular wait)
+        6_deadlock_fixed.py
+
+    Method 2 — Acquire locks with timeout
+        acquired = lock_a.acquire(timeout=2)
+
+    Method 3 — Avoid holding multiple locks
+
+    Method 4 — Use a single owner or queue
+
+        Thread A ─┐
+        Thread B ─┼──> Job Queue ──> One Worker ──> Shared Resource
+        Thread C ─┘
+
+=======================    
+Banker's Algorithm — Deadlock avoidance
+=======================
+
+Imagine a bank has 10 units of a resource.
+
+Three processes request resources:
+
++---------+-----------+------------------+
+| Process | Allocated | Maximum Required|
++---------+-----------+------------------+
+| P1      |     3     |        7         |
+| P2      |     2     |        4         |
+| P3      |     2     |        5         |
++---------+-----------+------------------+
+
+Total resources = 10.
+
+Currently allocated = 3 + 2 + 2 = 7.
+
+Available = 10 − 7 = 3.
+
+The system asks:
+
+"Can all processes finish if we grant resources carefully?"
+
+Calculate the remaining needs:
+
+    Need = Maximum - Allocation
+
++---------+---------+-----------+------+
+| Process | Maximum | Allocated | Need |
++---------+---------+-----------+------+
+| P1      |    7    |     3     |  4   |
+| P2      |    4    |     2     |  2   |
+| P3      |    5    |     2     |  3   |
++---------+---------+-----------+------+
+
+Initially, available = 3.
+- P2 needs 2, so it can finish.
+- P2 releases its 2 allocated units.
+- Available becomes 5.
+- P1 needs 4, so it can finish.
+- P1 releases 3 units. Available becomes 8.
+- P3 needs 3, so it can finish.
+Safe state
+    P2 => P1 => P3
+
+A safe sequence is an order in which every process can obtain its remaining resources, finish, and release its allocation.
+
+    6_bankers_algorithm.py
+
+
+==========
+Livelock
+==========
+
+A livelock occurs when threads are not blocked, but they continuously change their state in response to one 
+another without making useful progress.
+
++-----------------------------------------------+-----------------------------------------------+
+| Deadlock                                      | Livelock                                      |
++-----------------------------------------------+-----------------------------------------------+
+| Threads are blocked                           | Threads remain active                         |
+| Waiting for resources                         | Repeatedly reacting to one another            |
+| No progress                                   | No useful progress                            |
+| Often consumes little CPU while waiting       | Can consume significant CPU                   |
+| Requires breaking the waiting dependency      | Requires changing the repeated reaction       |
+|                                               | pattern                                       |
++-----------------------------------------------+-----------------------------------------------+
+
+============
+Starvation
+============
+Starvation occurs when a thread or process waits for a resource for an excessively long time because other 
+threads keep getting priority or access.
+
+Unlike deadlock, the system may continue making progress. The problem is that one particular thread is 
+continuously denied its turn.
+
+Aging is a common solution.
+
+Aging gradually increases the priority of a process that has been waiting for a long time.
+
+For example:
+Process	Initial priority	After waiting
+P1	    1	                1
+P2	    2	                2
+P3	    10	                3
+
+
++-----------------------------------------------+-----------------------------------------------+
+| Deadlock                                      | Starvation                                    |
++-----------------------------------------------+-----------------------------------------------+
+| A group of threads cannot progress            | One thread may be continuously denied access  |
+| Circular dependency can be involved           | Usually caused by unfair allocation           |
+| Threads can wait indefinitely                 | Affected thread waits indefinitely or         |
+|                                               | excessively                                   |
+| Breaking dependency can resolve it            | Fair scheduling or aging can help             |
++-----------------------------------------------+-----------------------------------------------+
+
+===================
+Priority Inversion
+===================
+
+Priority inversion occurs when a high-priority task is indirectly blocked by a lower-priority task holding 
+a resource it needs.
+
+Imagine:
+    1. Low-priority Thread L acquires a lock.
+    2. High-priority Thread H needs that lock and waits.
+    3. Medium-priority Thread M becomes runnable.
+    4. The scheduler keeps executing M, preventing L from running and releasing the lock.
+    5. H remains blocked.
+
+Solution: Priority inheritance
+    Under priority inheritance, the low-priority thread temporarily inherits the higher priority of the blocked thread.
+
+    This allows it to execute, release the lock, and unblock the high-priority thread.
+
+    Once it releases the lock, its original priority can be restored.
+
+
+=================
+Race Condition
+=================
+
++----------------------+-----------------------------+-----------------------------+
+| Feature              | Pessimistic Locking         | Optimistic Locking          |
++----------------------+-----------------------------+-----------------------------+
+| Assumption           | Conflicts may happen        | Conflicts are relatively    |
+|                      |                             | rare                        |
+| Technique            | Lock before update          | Check version during update |
+| Blocking             | Can block other             | Usually avoids holding a    |
+|                      | transactions                | lock while processing       |
+| Conflict Handling   | Wait for lock or timeout    | Detect and retry             |
+| Example              | SELECT FOR UPDATE           | Version column              |
++----------------------+-----------------------------+-----------------------------+
+
+

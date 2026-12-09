@@ -1,0 +1,90 @@
+===================
+Sticky Sessions
+===================
+
+Also called session affinity, ensure that requests from the same client are routed to the same backend server 
+for a configured period.
+
+Same Client Request => Route => Same Servers
+
+
+How does sticky session work?
+    One common approach uses cookies.
+    Set-Cookie: SERVER_ID=server1
+
+
+Disadvantages
+    - Uneven traffic distribution.
+    - One server may become overloaded.
+    - If the selected server crashes, the session may be lost.
+    - Makes horizontal scaling less flexible.
+
+
+Production recommendation
+    Instead of storing sessions in individual application servers, store shared session data in:
+        - Redis
+        - Database
+        - Distributed session storage
+
+
+Sticky sessions are useful when session state is stored locally, but stateless applications with shared 
+session storage are generally more scalable and resilient.
+
+
+===================
+Connection Draining
+===================
+Connection draining is the process of gracefully removing a backend server from service while allowing 
+its existing in-flight requests to complete.
+
+It is also commonly called deregistration delay in AWS ALB terminology.
+
+Suppose you have three FastAPI servers.
+
+    You want to deploy a new application version on Server 2.
+
+    If you immediately stop Server 2, requests currently being processed may fail.
+
+    Instead:
+        1. Tell the load balancer that Server 2 is being removed.
+        2. Stop sending new requests to Server 2.
+        3. Allow existing requests to finish.
+        4. Wait for a configured draining period.
+        5. Terminate or replace Server 2.
+
+    
+Where is this useful?
+    - Rolling deployments.
+    - Auto Scaling events.
+    - Container replacement.
+    - Server maintenance.
+    - Kubernetes pod termination.
+
+Connection draining does not guarantee every request will finish. 
+Requests exceeding the draining timeout may be terminated.
+
+
+================
+TLS Termination
+================
+
+TLS termination is the process of decrypting HTTPS traffic at the load balancer instead of having each 
+backend server handle the incoming TLS connection directly.
+
+WITHOUT TLS TERMINATION          WITH TLS TERMINATION
+
+Client                            Client
+  |                                 |
+  | HTTPS (encrypted)               | HTTPS (encrypted)
+  |                                 |
+  v                                 v
+FastAPI Server                    Load Balancer
+                                    |
+                                    | HTTP (unencrypted)
+                                    |
+                                    v
+                                  FastAPI Server
+
+
+
+

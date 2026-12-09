@@ -1,0 +1,189 @@
+Load balancing is the process of distributing incoming network traffic across multiple servers to improve 
+availability, scalability, performance and reliability.
+
+
+SCENARIO              COMPONENT             STATUS / REQUESTS
+----------------------------------------------------------------
+Without Load Balancing
+                      Incoming Requests    100,000
+                      FastAPI Server       Single Server
+                      Server Status        Overloaded
+                      CPU Usage             100%
+                      Response Time        High
+                      Availability          Single Point of Failure
+
+----------------------------------------------------------------
+With Load Balancing
+                      Incoming Requests    100,000
+                      Load Balancer        Distributes Incoming Traffic
+                      Server 1              Healthy - ~33,333 Requests
+                      Server 2              Healthy - ~33,333 Requests
+                      Server 3              Healthy - ~33,334 Requests
+----------------------------------------------------------------
+
+NOTE:
+    Traffic distribution is illustrative, assuming equal server capacity
+    and a Round Robin-like allocation.
+
+
+BENEFIT              EXPLANATION
+----------------------------------------------------------------
+Scalability           Add more servers when traffic increases.
+
+High Availability     Continue serving requests if one server fails.
+
+Fault Tolerance      Avoid routing traffic to unhealthy servers.
+
+Performance           Distribute workload across multiple servers.
+
+Reliability           Reduce dependency on a single server.
+----------------------------------------------------------------
+
+
+=================================
+Layer 4 vs Layer 7 Load Balancing
+=================================
+
+======================================
+Layer 4 Load Balancer (Transport Layer)
+
+    It distributes traffic based on:
+        - Source IP address
+        - Destination IP address
+        - Source port
+        - Destination port
+        - TCP/UDP connection information
+
+
+========================================
+Layer 7 Load Balancer (Application Layer)
+
+It understands HTTP/HTTPS requests and can route traffic based on:
+    - URL path
+    - HTTP headers
+    - Hostname
+    - Cookies
+    - HTTP method
+
+
+
+FEATURE                  LAYER 4                  LAYER 7
+----------------------------------------------------------------
+OSI Layer                Transport                Application
+
+Protocols                 TCP, UDP                  HTTP, HTTPS, etc.
+
+Routing                   IP, Port, Protocol        URL, Headers, Cookies
+
+Content Inspection        No HTTP Inspection        Yes
+
+Performance Overhead      Usually Lower             Usually Higher
+
+Flexibility               Less                      More
+
+Example AWS Service      NLB (Network Load         ALB (Application Load
+                          Balancer)                 Balancer)
+----------------------------------------------------------------
+
+Performance Overhead: 
+    Additional processing time and computational resources required to handle incoming requests.
+
+
+========================================
+Part 3: Hardware vs Software Load Balancers
+========================================
+
+1. Hardware Load Balancer:
+    Dedicated physical appliance designed to distribute network traffic across multiple servers.
+
+    Examples include appliances from:
+        - F5 BIG-IP
+        - Citrix ADC
+        - A10 Thunder
+
+2. Software Load Balancer
+    A software load balancer is an application that runs on a server, virtual machine, or container and 
+    distributes incoming traffic.
+    
+
+Advantages
+    - Cost-effective.
+    - Easy to scale horizontally.
+    - Can run on cloud VMs or containers.
+    - Flexible configuration.
+Disadvantages
+    - Consumes CPU and memory from the host.
+    - Requires configuration and maintenance.
+    - Performance depends on the underlying infrastructure.
+
+
+==================
+Reverse Proxy
+==================
+Between clients and backend servers
+It receives client requests and forwards them to appropriate backend servers.
+The client communicates with the reverse proxy rather than directly with the backend.
+
+A reverse proxy can provide:
+    1. Load balancing.
+    2. SSL/TLS termination.
+    3. Request routing.
+    4. Caching.
+    5. Compression.
+    6. Security and backend isolation.
+    7. Rate limiting.
+
+
+Forward Proxy
+    Client ==>Forward Proxy ==> Internet / Websites 
+
+Reverse Proxy
+    Clients ==> Reverse Proxy ==> Backend Servers
+
+Feature              Forward Proxy                  Reverse Proxy
+Position             Sits in front of clients       Sits in front of servers
+Purpose              Protects or controls clients   Protects or manages backend servers
+Role                 Client-side intermediary       Server-side intermediary
+Example              Corporate Proxy                NGINX
+
+**NOTE:
+    A load balancer can be implemented as a reverse proxy, 
+    but not every reverse proxy performs load balancing.
+
+
+=================
+Health Checks
+=================
+
+Health checks are periodic checks performed by a load balancer to determine whether a backend server is 
+healthy and capable of handling requests
+
+Types of health checks
+A. Active Health Check
+    The load balancer actively sends requests to backend servers at regular intervals.
+
+
+B. Passive Health Check
+    The load balancer observes actual production traffic.
+
+    For example:
+        - Repeated connection failures.
+        - Request timeouts.
+        - Consecutive server errors.
+        Based on the configured failure thresholds, it can temporarily stop sending requests to that server.
+
+
+Production systems often use:
+    - Liveness check: Is the application process alive?
+    - Readiness check: Is the application ready to receive traffic?
+    
+Parameter              Meaning
+Interval               Time between health checks
+Timeout                Maximum time to wait for response
+Healthy Threshold     Successful checks needed to restore server
+Unhealthy Threshold   Failed checks needed to mark server unhealthy
+Health Endpoint        URL used to check application health
+
+
+
+

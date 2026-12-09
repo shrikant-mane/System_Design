@@ -96,3 +96,28 @@ Algorithm 3 — SRTF (Shortest Remaining Time First)
 The process with the shortest remaining CPU execution time gets the CPU.
 The key difference is that the currently executing process can be interrupted when a 
 new process arrives with a shorter remaining time.
+
+
+====================================
+Algorithm 4 — Round Robin Scheduling
+====================================
+Round Robin is especially important for understanding time-sharing operating systems.
+
+Round Robin scheduling assigns each ready process a fixed amount of CPU execution time called a **Time Quantum.**
+
+If a process does not finish within its time quantum, it is preempted and placed at the back of the ready queue.
+
+P1 needs 5 ms.
+P2 needs 3 ms.
+P3 needs 1 ms.
+Time quantum = 2 ms.
+
+0    2    4   5    7   8   9
+| P1 | P2 |P3 | P1 |P2 |P1 |
+
+
+====================================
+Algorithm 5 — Priority Scheduling
+====================================
+
+The CPU scheduler selects the highest-priority process among the available processes.

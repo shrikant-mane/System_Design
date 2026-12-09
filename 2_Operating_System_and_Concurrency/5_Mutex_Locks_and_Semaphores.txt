@@ -1,0 +1,88 @@
+RACE Condition
+    A race condition occurs when the correctness of a program depends on the unpredictable 
+    timing or interleaving of concurrent operations.
+
+
+critical section
+    A critical section is the part of a program where shared data or a shared resource is accessed or modified.
+"""
+balance = 10000
+
+def withdraw(amount):
+    global balance
+
+    if balance >= amount:
+        balance = balance - amount
+"""
+
+critical section is:
+    if balance >= amount:    
+        balance = balance - amount
+
+
+========================
+Mutex = Mutual Exclusion.
+========================
+
+A mutex is a synchronization mechanism that ensures **only one thread** at a time can enter a protected critical section.
+The basic lifecycle:
+    1. Acquire the lock.
+    2. Enter the critical section.
+    3. Perform the operation.
+    4. Release the lock.
+
+Race Condition with lock:
+    5_race_condition.py
+
+Fix the race condition using threading.Lock
+    5_race_condition_fixed.py
+
+    The **with** statement ensures the lock is released even if an exception occurs inside the critical section.
+
+======================
+reentrant lock (RLock)
+    lock = threading.RLock()
+
+    Suppose a thread acquires a lock and then calls another function that attempts to acquire the same lock
+
+    An RLock allows the same thread to acquire the lock multiple times.
+
+
+=========
+Semaphore
+=========
+
+synchronization mechanism
+
+A mutex is too restrictive if we want to allow multiple threads to use the resource simultaneously.
+
+This is where a semaphore is useful.
+
+A semaphore maintains a counter representing the number of available permits.
+
+For example, a semaphore initialized with 3 allows up to 3 threads to acquire permits concurrently.
+
+semaphore = threading.Semaphore(3)
+
+5_semaphore_example.py
+
+Binary semaphore:
+    A semaphore initialized with one permit
+    semaphore = threading.Semaphore(1)
+
+Counting semaphore
+    A semaphore initialized with multiple permits:
+    semaphore = threading.Semaphore(5)
+
+
++----------------------+-----------------------------+----------------------------------+
+| Property             | Lock / Mutex                | Semaphore                        |
++----------------------+-----------------------------+----------------------------------+
+| Purpose              | Mutual exclusion            | Limit concurrent access / signal |
+| Capacity             | One owner                   | One or more permits              |
+| Counter              | No permit counter exposed   | Yes                              |
+| Typical use          | Protect shared data         | Limit resource usage             |
+| Python API           | threading.Lock()            | threading.Semaphore(n)           |
+| Ownership            | Locking thread should       | No thread ownership enforcement  |
+|                      | release                     |                                  |
++----------------------+-----------------------------+----------------------------------+
