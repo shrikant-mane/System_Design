@@ -1,0 +1,111 @@
+Caching is the process of storing frequently accessed data in a faster storage layer so that future requests 
+can retrieve it without repeatedly accessing the original data source.
+
++-----------------------------+
+|          10,000 Users       |
++-----------------------------+
+              |
+              v
++-----------------------------+
+|      FastAPI Application    |
++-----------------------------+
+              |
+              v
++-----------------------------+
+|         Redis Cache         |
++-----------------------------+
+        |              |
+   Cache Hit      Cache Miss
+        |              |
+        v              v
++----------------+  +----------------+
+| Return Stored  |  |   PostgreSQL   |
+| Product Data   |  |  Fetch Data    |
++----------------+  +----------------+
+                           |
+                           v
+                    +----------------+
+                    | Store Data in  |
+                    | Redis Cache    |
+                    +----------------+
+                           |
+                           v
+                    +----------------+
+                    | Return Response|
+                    +----------------+
+
+
++---------------------------+----------------------------------------------------------+
+| Reason                    | Explanation                                              |
++---------------------------+----------------------------------------------------------+
+| Lower Latency             | Retrieve data faster                                     |
+| Reduce Database Load      | Avoid repeated database queries                          |
+| Improve Throughput        | Handle more requests                                     |
+| Reduce Infrastructure Cost| Reduce expensive database operations                     |
+| Better Scalability        | Support growing traffic                                  |
+| Improve Availability      | Serve some previously cached data during certain         |
+|                           | backend failures                                         |
++---------------------------+----------------------------------------------------------+
+
+
+Local Cache vs Distributed Cache
+
+=============================
+Local Cache (In-memory cache)
+=============================
+
+A local cache stores data inside the memory of an individual application process or server.
+
+    For example, your FastAPI application can use a Python dictionary.
+
+
+Advantages
+    1. Extremely fast access.
+    2. No network communication.
+    3. Simple implementation.
+    4. No separate cache infrastructure required.
+Disadvantages
+    1. Memory is limited to the individual server/process.
+    2. Different servers have different cache contents.
+    3. Restarting the process generally loses its in-memory cache.
+    4. Cache invalidation across servers is difficult.
+    5. Scaling creates cache duplication.
+
+
++----------------------+----------------------+--------------------------+
+| Feature              | Local Cache          | Distributed Cache        |
++----------------------+----------------------+--------------------------+
+| Storage              | Application memory   | Separate cache system    |
+| Access               | In-process           | Network                  |
+| Speed                | Usually faster       | Usually slower than local|
+| Shared across servers| No                   | Yes                      |
+| Data duplication     | Common               | Reduced                  |
+| Management           | Simple               | More complex             |
+| Example              | Python dictionary    | Redis                    |
++----------------------+----------------------+--------------------------+
+
+
+Use local caching for:
+    - Configuration.
+    - Static reference data.
+    - Expensive computations.
+    - Frequently used data that can safely be duplicated.
+
+
+Use distributed caching for:
+    - User sessions.
+    - Frequently requested product data.
+    - Shared API responses.
+    - Rate-limiting counters.
+    - Shared application state where appropriate.
+
+
+============================
+Multi-level caching (L1 + L2)
+============================
+
+Instead of using only Redis, you can introduce two cache layers.
+    - L1 Cache: Local application memory.
+    - L2 Cache: Shared Redis cache.
+    - L3: Primary database, such as PostgreSQL.
+

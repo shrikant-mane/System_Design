@@ -1,0 +1,154 @@
+=============================
+Cache-aside (Lazy Loading)
+=============================
+
+Cache-aside means the application itself manages the cache.
+
+The application checks the cache first.
+
+If data is not available, it fetches it from the database and populates the cache.
+
+Example:
+    GET /products/101
+    Cache miss
+    Step 1: FastAPI checks Redis
+    Step 2: Redis returns nothing.
+    Step 3: FastAPI queries PostgreSQL.
+    Step 4: PostgreSQL returns the product.
+    Step 5: FastAPI stores the result in Redis.
+    Step 6: Return the product to the user.
+
+Second request — Cache Hit
+    
+    Step 1: FastAPI checks Redis.
+    Step 2: Redis returns product data.
+    Step 3: FastAPI returns the response without querying PostgreSQL.
+
+
+====================
+Read-through caching
+====================
+
+Application requests data from the cache layer, and the cache layer is responsible for fetching missing 
+data from the database.
+
+How is it different from cache-aside?
+
+    In cache-aside:
+    Application:
+        Check cache
+        If miss:
+            Query database
+            Populate cache
+
+
+    In read-through:
+    Application:
+        Ask cache for data
+
+    Cache layer:
+        Check cache
+        If miss:
+            Load from database
+            Store in cache
+            Return data
+
+
+The main difference is responsibility.
+
+
+=====================
+Write-through caching
+=====================
+
+Now imagine a user updates a product price.
+
+    Old price:
+    ₹65,000
+
+    New price:
+    ₹60,000
+
+In write-through caching, a write operation updates both the database and cache synchronously as part of 
+the application-level write flow.
+
+    1. User sends an update request.
+    2. Application updates PostgreSQL.
+    3. Application updates Redis.
+    4. Application returns success after both operations complete
+
+
+Advantages
+    - Cache is refreshed during writes.
+    - Reduces stale data after successful writes.
+    - Useful for frequently read data that is also updated.
+Disadvantages
+    - Additional write latency.
+    - Cache failure can complicate write completion.
+    - Database and cache are not automatically an atomic transaction.
+
+
+=====================================
+Write-back (Write-behind) caching
+=====================================
+
+The application first writes to the cache and acknowledges the write before the database is updated.
+
+The database update happens asynchronously later.
+
+A user places an order.
+    1. Application writes the update into a cache/write buffer.
+    2. Application acknowledges the operation.
+    3. A background worker processes pending updates.
+    4. Worker writes the updates into PostgreSQL.
+
+
+Advantages
+    - Very fast write acknowledgement.
+    - Can batch database writes.
+    - Reduces synchronous database write pressure.
+Disadvantages
+    - Risk of data loss if buffered writes are lost.
+    - More complicated failure recovery.
+    - Eventual consistency.
+    - Requires durable buffering and reliable retry mechanisms.
+
+
+====================
+Write-around caching
+====================
+
+The application writes directly to the database without populating or updating the cache.
+
+Example
+
+A new product is created.
+    1. Application writes the product to PostgreSQL.
+    2. Redis is not updated.
+    3. A future request checks Redis.
+    4. It misses.
+    5. Application fetches the product from PostgreSQL.
+    6. The application populates Redis.
+
+Advantages
+    - Avoids caching data that might never be read.
+    - Reduces cache pollution.
+    - Suitable for write-heavy, infrequently read data.
+
+Disadvantages
+    - First read after a write causes a cache miss.
+    - Existing cached data must still be invalidated when updated.
+
+
++---------------+----------------------+--------------------------------------+
+| Strategy      | Read Behavior        | Write Behavior                       |
++---------------+----------------------+--------------------------------------+
+| Cache-Aside   | App checks cache     | App manages database and cache       |
+| Read-Through  | Cache loads on miss  | Separate write policy                |
+| Write-Through | Reads from cache     | Database and cache updated           |
+|               |                      | synchronously                        |
+| Write-Back    | Reads from cache     | Cache first, database asynchronously |
+| Write-Around  | Cache on read miss   | Database directly                    |
++---------------+----------------------+--------------------------------------+
+
+

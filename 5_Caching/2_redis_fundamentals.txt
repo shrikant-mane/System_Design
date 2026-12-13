@@ -1,0 +1,111 @@
+Redis primarily stores data in memory (RAM) [In Memory DB]
+Designed for fast access to supported data structures
+
+Redis key-value architecture
+    Key:   product:101
+    Value: {"id":101,"name":"Laptop","price":65000}
+
+
+Basic Redis Commands:
+
++----------+------------------------------+
+| Command  | Purpose                      |
++----------+------------------------------+
+| SET      | Store a value                |
+| GET      | Retrieve a value             |
+| DEL      | Delete a key                 |
+| EXISTS   | Check if a key exists        |
+| EXPIRE   | Set expiration               |
+| TTL      | Check remaining lifetime     |
+| INCR     | Increment a counter          |
+| HSET     | Store hash fields            |
+| HGET     | Retrieve hash fields         |
+| LPUSH    | Add to a list                |
+| SADD     | Add to a set                 |
++----------+------------------------------+
+
+
+SET product:101 Laptop
+GET product:101
+    "Laptop"
+
+SET product:101 Laptop EX 60
+    This stores the value for 60 seconds.
+
+DEL product:101
+
+Redis hashes are useful for representing objects with multiple fields.
+    HSET user:101 name "John" age 25 city "Pune"
+    HGET user:101 name ==> John
+    HGETALL user:101   ==> all fields retrieve
+
+
+Lists
+    LPUSH recent_orders order1
+    LPUSH recent_orders order2
+    LRANGE recent_orders 0 -1
+
+
++-------------+------------------------------+
+| Data Structure | Example Use Case          |
++-------------+------------------------------+
+| String      | Cached API response          |
+| Hash        | User profile                 |
+| List        | Queue or recent activity     |
+| Set         | Unique active users          |
+| Sorted Set  | Leaderboards                 |
+| Stream      | Event processing             |
+| Bitmap      | User activity tracking       |
+| HyperLogLog | Approximate unique counts    |
++-------------+------------------------------+
+
+
+
+import redis.asyncio as redis
+
+client = redis.Redis(
+    host="localhost",
+    port=6379,
+    decode_responses=True
+)
+
+await client.set("name", "Shrikant")
+value = await client.get("name")
+
+
+=================
+Redis persistence
+=================
+
+If Redis stores data in RAM, what happens when Redis restarts?
+Redis supports two major persistence approaches.
+
+1. RDB (Redis Database Backup)
+    Redis periodically takes snapshots of its data.
+        Redis Memory
+            |
+            v
+        Snapshot
+            |
+            v
+        dump.rdb
+
+
+2. AOF (Append Only File)
+
+Redis records write operations in a log.
+
+    SET product:101 Laptop
+    SET user:101 John
+    DEL product:101
+
+
+Advantages:
+    - Can provide better durability depending on the fsync policy.
+    - Records write operations.
+Disadvantages:
+    - More disk usage.
+    - Additional write overhead.
+    - Requires log rewrite/compaction management.
+
+

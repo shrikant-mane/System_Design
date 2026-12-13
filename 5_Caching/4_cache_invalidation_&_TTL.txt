@@ -1,0 +1,87 @@
+{
+  "id": 101,
+  "name": "Laptop",
+  "price": 65000
+}
+
+A user changes the price in PostgreSQL to ₹60,000.
+But Redis still has ₹65,000.
+Now the application returns stale data.
+
+
+Cache invalidation is the process of removing or updating cached data when the original data changes or is no longer valid.
+
+
+==========
+Approach 1: Delete the cache key
+==========
+
+After updating PostgreSQL:
+
+await db.update(product)
+await redis.delete("product:101")
+
+
+===========
+Approach 2: Update the cache
+===========
+
+await db.update(product)
+
+await redis.set(
+    "product:101",
+    json.dumps(updated_product)
+)
+
+
+==========
+Approach 3: Use TTL expiration
+==========
+
+Store the cache with an expiration time.
+    SET product:101 '{"price":65000}' EX 300
+
+
+==================
+TTL (Time to live)
+==================
+
+TTL means the duration for which a cache entry is allowed to remain valid.
+
++----------------------+-------------+
+| Data                 | Example TTL |
++----------------------+-------------+
+| Product details      | 5 minutes   |
+| User profile         | 10 minutes  |
+| Weather response     | 2 minutes   |
+| Static configuration | 1 hour      |
+| OTP                  | 5 minutes   |
++----------------------+-------------+
+
+
+Why use TTL?
+  - Prevent stale entries from remaining indefinitely.
+  - Automatically remove expired data.
+  - Reduce manual invalidation requirements.
+  - Control cache memory consumption.
+
+
+=============================
+Cache invalidation challenges
+=============================
+
+Imagine product 101 is cached in Redis.
+
+Multiple FastAPI instances are running.
+Server 1 updates the product.
+But Server 2 has a local copy.
+Deleting the Redis key alone doesn't remove Server 2's local copy.
+
+Possible solutions:
+  - Shared Redis instead of independent local copies.
+  - Publish/subscribe invalidation events.
+  - Short TTLs.
+  - Versioned cache keys.
+  - Explicit invalidation messages.
+
+

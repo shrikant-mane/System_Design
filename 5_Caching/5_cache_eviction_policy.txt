@@ -1,0 +1,237 @@
+=========================
+LRU — Least Recently Used
+=========================
+
+LRU removes the key that has not been accessed for the longest time.
+
++-----+--------------+
+| Key | Last Accessed|
++-----+--------------+
+| A   | 10:00        |
+| B   | 10:10        |
+| C   | 10:15        |
+| D   | 10:30        |
++-----+--------------+
+
+LRU Eviction:
+A is evicted because it is the least recently accessed key.
+
+===========================
+LFU — Least Frequently Used
+===========================
+
+LFU removes the key with the lowest access frequency.
+
++-----+------------------+
+| Key | Number of Accesses 
++-----+------------------+
+| A   | 100              |
+| B   | 10               |
+| C   | 5                |
+| D   | 80               |
++-----+------------------+
+
+If eviction is required, C is the natural candidate.
+
+
+=========================
+FIFO — First In First Out
+=========================
+FIFO removes the key that was inserted earliest, regardless of how frequently or recently it was accessed.
+
+
++------------------------------+------------------+------------------+------------------+
+| Feature                      | LRU              | LFU              | FIFO             |
++------------------------------+------------------+------------------+------------------+
+| Based on                     | Recent access    | Access frequency | Insertion time   |
+| Tracks access                | Yes              | Yes              | No               |
+| Keeps frequently used data   | Not necessarily  | Yes              | Not necessarily  |
+| Keeps recently used data     | Yes              | Not necessarily  | Not necessarily  |
+| Implementation               | Moderate         | More complex     | Simple           |
++------------------------------+------------------+------------------+------------------+
+
++------------------+--------------------------------------------------+
+| Redis Policy     | Behavior                                         |
++------------------+--------------------------------------------------+
+| noeviction       | Rejects writes requiring more memory             |
+| allkeys-lru      | Evicts approximate LRU among all keys            |
+| allkeys-lfu      | Evicts approximate LFU among all keys            |
+| allkeys-random   | Randomly evicts any key                          |
+| volatile-lru     | Approximate LRU among keys with expiration       |
+| volatile-lfu     | Approximate LFU among keys with expiration       |
+| volatile-ttl     | Evicts keys with shorter remaining TTL           |
++------------------+--------------------------------------------------+
+
+
+======================================
+Major Caching Problems in Distributed Systems
+======================================
+
+There are four major problems:
+    1. Cache stampede.
+    2. Cache penetration.
+    3. Cache avalanche.
+    4. Hot keys.
+
+
+-------------------------------
+Cache Stampede (Thundering Herd)
+
+Imagine your application has 100,000 users.
+
+A popular product is stored in Redis.
+Its TTL is 300 seconds.
+Suddenly, the product's cache expires.
+At almost the same moment, 10,000 users request that product.
+
+What happens?
+
+All requests see a cache miss.
+All 10,000 requests try to fetch the same product from PostgreSQL.
+
+
+Why is it dangerous?
+    - Thousands of duplicate database queries.
+    - Increased CPU consumption.
+    - Database connection pool exhaustion.
+    - Increased API latency.
+    - Potential database outage.
+
+
+Solution 1: Distributed locking
+    Allow only one request to refresh the cache.
+    Other requests wait briefly or use an existing stale value.
+
+
+Solution 2: Request coalescing (Single-flight)
+    Within an application instance, multiple simultaneous requests for the same key share one in-progress database fetch.
+    Instead of:
+        Request 1 → PostgreSQL
+        Request 2 → PostgreSQL
+        Request 3 → PostgreSQL
+        Request 4 → PostgreSQL
+
+        Request 1 ─┐
+        Request 2 ─┤
+        Request 3 ─┼── One PostgreSQL query
+        Request 4 ─┘
+
+
+Solution 3: TTL jitter
+
+Instead of assigning every key exactly 300 seconds:
+    ttl = 300 + random.randint(0, 60)
+    This spreads expirations over time.
+
+
+Solution 4: Stale-while-revalidate
+    Serve previously cached data while refreshing it in the background.
+    This is particularly useful when slightly stale data is acceptable.
+
+
+---------------------
+Cache Penetration
+
+Suppose users repeatedly request a product that does not exist.
+Because the application caches only successful results, Redis remains empty.
+Every repeated request queries PostgreSQL.
+
+Why is this dangerous?
+    An attacker or accidental traffic spike could generate thousands of requests for nonexistent records.
+    The cache cannot protect the database because the requested keys never exist in the cache.
+
+
+Solution 1: Negative caching
+
+    Cache the fact that the product does not exist.
+
+    For example:
+    SET product:999999 "__NOT_FOUND__" EX 60
+
+    Next request:
+        1. Redis returns __NOT_FOUND__.
+        2. Application returns HTTP 404.
+        3. PostgreSQL is not queried again during the negative-cache period.
+    Use a short TTL because the product might be created later.
+
+
+Solution 2: Bloom Filter
+
+    A Bloom filter is a probabilistic data structure that tells you whether an element might exist in a set.
+    Refer probabilistic_data_structures -> Bloom Filter
+
+
+-------------------
+Cache Avalanche
+
+Imagine your application caches 100,000 different products.
+All keys have a TTL of 300 seconds.
+They were inserted around the same time.
+After five minutes, a large number expire together.
+Suddenly, thousands of requests hit PostgreSQL.
+
+This is called a cache avalanche.
+
++-------------+------------------------------------------------------+
+| Problem     | Root Cause                                           |
++-------------+------------------------------------------------------+
+| Stampede    | Many requests refresh the same missing key           |
+| Penetration | Repeated requests for nonexistent keys               |
+| Avalanche   | Many cached keys expire or become unavailable        |
+|             | together                                             |
++-------------+------------------------------------------------------+
+
+
+Solutions
+    1. TTL jitter.
+    2. Randomized expiration times.
+    3. Cache warming before expected traffic peaks.
+    4. Graceful fallback to database.
+    5. Rate limiting.
+    6. Multiple cache layers.
+    7. Circuit breakers and load shedding.
+        
+A particularly important point: if Redis itself goes down, all cache-dependent traffic can suddenly move 
+to PostgreSQL. This is another form of a cache avalanche-like failure and must be planned for.
+
+
+------------
+Hot keys
+
+
+Imagine your e-commerce application sells a popular smartphone.
+
+One Redis key stores its details:
+    product:101
+
+
+During a major sale, 500,000 users request the same product.
+
+All requests access the same Redis key.
+
+Even though Redis is fast, a single heavily accessed key can create a bottleneck.
+
+Solutions
+    1. Local caching
+        Keep a copy in each application instance.
+        This reduces repeated requests to Redis.
+
+    2. Replication and read distribution
+        Distribute reads across appropriate replicas where the consistency model permits it.
+
+    3. Key replication
+        For suitable read-only data, create multiple equivalent cache keys.
+
+    
+
+Cache consistency refers to how closely cached values reflect the latest values in the primary data store.
+
+Eventual consistency
+    The cache might temporarily contain old data, but it will eventually converge to the latest database 
+    value if updates and invalidations succeed.
+
+Read-your-writes consistency
+    After a user successfully updates a value, that same user should see their updated value in subsequent reads.
+
+
+    
