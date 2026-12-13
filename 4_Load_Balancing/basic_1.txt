@@ -54,6 +54,12 @@ Layer 4 Load Balancer (Transport Layer)
         - Destination port
         - TCP/UDP connection information
 
+    AWS Network Load Balancer (NLB)
+        Primarily Layer 4 load balancing, with some Layer 7-adjacent capabilities such as TLS listeners.
+
+    AWS Application Load Balancer (ALB)
+        Layer 7 HTTP/HTTPS routing, including host-based and path-based routing.
+
 
 ========================================
 Layer 7 Load Balancer (Application Layer)
@@ -88,6 +94,9 @@ Example AWS Service      NLB (Network Load         ALB (Application Load
 Performance Overhead: 
     Additional processing time and computational resources required to handle incoming requests.
 
+When would you choose L4 over L7?
+    Choose L4 when you need high-performance transport-level distribution without application-level routing. 
+    Choose L7 when you need intelligent HTTP routing based on URLs, headers, hostnames or cookies.
 
 ========================================
 Part 3: Hardware vs Software Load Balancers
@@ -151,6 +160,14 @@ Example              Corporate Proxy                NGINX
     but not every reverse proxy performs load balancing.
 
 
+Is every reverse proxy a load balancer?
+    No.
+    This is a very important distinction.
+    A reverse proxy can forward all requests to one backend server.
+    A load balancer distributes requests across multiple backend servers.
+    A reverse proxy can implement load balancing, but reverse proxy and load balancer are not synonymous.
+
+
 =================
 Health Checks
 =================
@@ -185,5 +202,13 @@ Unhealthy Threshold   Failed checks needed to mark server unhealthy
 Health Endpoint        URL used to check application health
 
 
+
++----------------------------------------------------------------------------------------+
+| Liveness                                   | Readiness                                 |
++----------------------------------------------------------------------------------------+
+| Is the application process alive?          | Can the application serve requests?       |
+| Failure may trigger restart                | Failure removes it from service endpoints |
+| Detects stuck processes                    | Detects temporary inability to serve      |
++----------------------------------------------------------------------------------------+
 
 

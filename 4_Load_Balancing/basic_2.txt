@@ -86,5 +86,43 @@ FastAPI Server                    Load Balancer
                                   FastAPI Server
 
 
+===============================
+Active-Active vs Active-Passive
+===============================
 
+Active-Active
+    Multiple load balancer instances actively process incoming traffic.
+    
+    Example:
+        - Load Balancer 1 handles some traffic.
+        - Load Balancer 2 handles some traffic.
+        - Both are operational simultaneously.
 
+    Advantages:
+        - Better resource utilization.
+        - Traffic is distributed.
+        - Can improve availability.
+        - Additional capacity.
+
+    Disadvantages:
+        - Requires coordination and shared or synchronized configuration.
+        - More complex traffic management.
+        - Session consistency must be handled.
+    
+Active-Passive
+    One load balancer actively handles traffic while another remains on standby.
+
+    Example:
+        - Load Balancer 1 handles traffic.
+        - Load Balancer 2 waits in standby.
+        - If Load Balancer 1 fails, Load Balancer 2 takes over.
+   
+    Advantages:
+        - Easier to reason about.
+        - Standby instance provides failover capacity.
+        - Useful where simpler operational architecture is preferred.
+   
+    Disadvantages:
+        - Standby resources may be underutilized.
+        - Failover can introduce a brief interruption.
+        - Health detection and traffic redirection must work correctly.

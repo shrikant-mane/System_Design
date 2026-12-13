@@ -1,0 +1,152 @@
+================
+Round Robin
+================
+
+The load balancer selects servers in sequential order.
+
+Request 1 → Server 1
+Request 2 → Server 2
+Request 3 → Server 3
+Request 4 → Server 1
+Request 5 → Server 2
+Request 6 → Server 3
+
+Advantages:
+    - Simple implementation.
+    - Easy to understand.
+    - Works well when servers have similar capacity and requests have similar processing costs.
+
+Disadvantages:
+    - Does not consider current server load.
+    - Does not consider request processing time.
+    - Can distribute work unevenly if requests have very different costs.
+
+Example use case: Three identical FastAPI instances serving relatively uniform requests.
+
+
+====================
+Weighted Round Robin
+====================
+
++----------+----------+--------+
+| Server   | Capacity | Weight |
++----------+----------+--------+
+| Server 1 | High     | 5      |
+| Server 2 | Medium   | 3      |
+| Server 3 | Low      | 2      |
++----------+----------+--------+
+
+Advantage: More traffic goes to higher-capacity servers.
+
+Disadvantage: Configured weights might not reflect actual real-time capacity.
+
+
+=================
+Least Connections
+=================
+Instead of selecting servers sequentially, the load balancer selects the server with the fewest active connections.
+
+Advantage: Can improve distribution when requests have different durations.
+
+Disadvantage: Connection count is not necessarily equal to CPU or memory usage.
+
+
+==========================
+Weighted Least Connections
+==========================
+
+This combines:
+    - Server capacity (weight).
+    - Active connections.
+
+A server with higher capacity can accept more active connections.
+
+A commonly used selection score is:
+    Score_i = Connections_i/Weight_i
+
+Select the server with the lowest score.
+
+
+=======
+IP Hash
+=======
+
+The load balancer calculates a hash from the client's IP address.
+
+For example:
+    server_index = hash(client_ip) % number_of_servers
+
+
+The algorithm maps that IP to a backend server.
+
+The same client IP will generally map to the same server while the backend pool and hashing configuration remain unchanged.
+
+Advantages:
+    - Provides a form of session affinity.
+    - Simple deterministic mapping.
+Disadvantages:
+    - Traffic can become uneven.
+    - Shared NAT can cause many users to map to one server.
+    - Changing the backend pool can remap clients.
+
+
+===================
+Consistent Hashing
+===================
+
+This is a particularly important distributed systems concept.
+
+Imagine you have 3 backend servers.
+A traditional hash-based approach might use:
+server_index = hash(key) % 3
+
+Now you add a fourth server.
+The modulo changes, so many keys map to different servers.
+This can be problematic when servers own cached data or partitioned data.
+Consistent hashing reduces the number of keys that need remapping when nodes are added or removed.
+
+
+Imagine a circular hash ring.
+    1. Hash each backend server onto the ring.
+    2. Hash each client key onto the ring.
+    3. Move clockwise from the key position.
+    4. Assign the key to the first server encountered.
+    When a server is added, only a portion of the keys need to move.
+
+Virtual nodes:
+    One physical server can be represented by multiple virtual nodes on the ring.
+
+This improves distribution and reduces imbalance.
+
+Where is it useful?
+    - Distributed caching.
+    - Distributed databases.
+    - Partition assignment.
+    - Sharding.
+    - Distributed storage systems.
+
+
+================
+Random Selection
+================
+
+Request 1 → Server 2
+Request 2 → Server 1
+Request 3 → Server 3
+Request 4 → Server 3
+
++-------------------------+------------------------------------------+------------------------------------------+
+| Algorithm               | Selection Criteria                       | Best Suited For                          |
++-------------------------+------------------------------------------+------------------------------------------+
+| Round Robin             | Sequential order                         | Similar servers                          |
+| Weighted Round Robin    | Server weights                           | Different capacities                     |
+| Least Connections       | Active connections                       | Variable request durations               |
+| Weighted Least          | Connections and weights                  | Different capacities and connection      |
+| Connections             |                                          | loads                                    |
+| IP Hash                 | Client IP hash                           | Affinity                                 |
+| Consistent Hashing      | Hash ring                                | Stable key-to-node mapping               |
+| Random                  | Random selection                         | Simple homogeneous pools                 |
+| Power of Two Choices    | Less loaded of two random servers        | Large backend pools                      |
++-------------------------+------------------------------------------+------------------------------------------+
+
+
