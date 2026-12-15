@@ -1,0 +1,45 @@
+Creating connections repeatedly is expensive.
+
+It involves:
+    - Network communication.
+    - Authentication.
+    - Database session initialization.
+    - Resource allocation.
+    - Connection cleanup.
+
+This is why we use connection pooling.
+
+Connection pooling maintains a collection of reusable database connections.
+
+Without Connecting a pooling
+    Request 1 -> Create DB Connection -> Query -> Close
+    Request 2 -> Create DB Connection -> Query -> Close
+    Request 3 -> Create DB Connection -> Query -> Close
+
+
+With connection pooling
+
+              FastAPI
+                 |
+                 v
+          Connection Pool
+           /     |     \
+          v      v      v
+        Conn1  Conn2  Conn3
+          |      |      |
+          +------+------+
+                 |
+             PostgreSQL
+
+
+Ex:
+    from sqlalchemy import create_engine
+
+    engine = create_engine(
+        "postgresql+psycopg://user:password@localhost/lims",
+        pool_size=10,
+        max_overflow=5,
+        pool_timeout=30,
+        pool_recycle=1800
+    )
+

@@ -1,0 +1,95 @@
+Four types of NoSQL databases
+
+=====================
+1. Key-value database
+=====================
+
+Stores values using unique keys.
+Example: Redis, DynamoDB (key-value access patterns).
+
+    "user:101" -> "Rahul"
+    "user:102" -> "Amit"
+    "user:103" -> "Priya"
+
+Advantages:
+    - Simple access pattern.
+    - Very fast lookups for known keys.
+    - Often suitable for caching and sessions.
+    - Can support high throughput.
+
+Limitations:
+    - Complex queries are not its main strength.
+    - Access is primarily based on keys and supported data structures.
+
+Real-world applications:
+    - Session management.
+    - Shopping cart storage.
+    - Caching.
+    - Rate limiting.
+    - User preferences.
+
+
+====================
+2. Document database
+====================
+
+    Stores semi-structured documents.
+    Example: MongoDB.
+    MongoDB uses BSON internally.
+
+{
+    "_id": 101,
+    "name": "Rahul",
+    "department": "Engineering",
+    "skills": [
+        "Python",
+        "FastAPI",
+        "PostgreSQL"
+    ],
+    "address": {
+        "city": "Pune",
+        "country": "India"
+    }
+}
+
+MongoDB structure
+
+        Database
+        |
+        +---- Collection: users
+        |         |
+        |         +---- Document 1
+        |         +---- Document 2
+        |         +---- Document 3
+        |
+        +---- Collection: products
+                    |
+                    +---- Document 1
+                    +---- Document 2
+
+=======================
+3. Wide-column database
+=======================
+
+    Organizes data around partition keys and clustering columns.
+    Example: Cassandra.
+
+It is particularly useful when you have massive amounts of data and predictable query patterns.
+
+Example use cases:
+    - IoT sensor data.
+    - Application event logs.
+    - Messaging activity.
+    - Time-series-like workloads.
+    - Large-scale user activity tracking.
+
+=================
+4. Graph database
+=================
+    
+    Stores entities and relationships.
+    Example: Neo4j.
+
+
+
+

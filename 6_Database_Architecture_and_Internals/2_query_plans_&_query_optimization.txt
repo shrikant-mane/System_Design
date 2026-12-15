@@ -1,6 +1,24 @@
+A query optimizer determines an efficient execution plan for a SQL query.
 
-Query Optimization is the process of modifying a database query and its underlying structure
-to make it execute as fast as possible using the fewest system resources.
+The optimizer considers factors such as:
+    - Table size.
+    - Available indexes.
+    - Estimated number of matching rows.
+    - Data distribution and statistics.
+    - Estimated I/O and CPU costs.
+
+PostgreSQL provides EXPLAIN to show the planned execution strategy.
+
+    EXPLAIN
+    select * from employees where salary = 230000;
+
+            "Seq Scan on employees  (cost=0.00..1.14 rows=1 width=762)"
+            "  Filter: (salary = 230000)"
+
+
+    EXPLAIN does not execute the SQL query, whereas EXPLAIN ANALYZE executes it.
+        Be careful with INSERT, UPDATE and DELETE.
+
 
 ==================
 1. Avoid SELECT *
@@ -51,5 +69,7 @@ SELECT * FROM departments WHERE department_name LIKE 'Computer%';
 EXPLAIN SELECT * FROM departments WHERE department_name LIKE 'Computer%';
 
 ======================
+
+
 
 

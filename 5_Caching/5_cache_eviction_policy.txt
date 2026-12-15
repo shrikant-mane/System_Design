@@ -234,4 +234,17 @@ Read-your-writes consistency
     After a user successfully updates a value, that same user should see their updated value in subsequent reads.
 
 
++------------------------------+------------------------------------------+
+| Application                  | Suggested Approach                       |
++------------------------------+------------------------------------------+
+| E-commerce Product Catalog   | Cache-aside + TTL + Invalidation         |
+| User Profiles                | Cache-aside or Read-through              |
+| Frequently Accessed Config   | Local + Redis Cache                      |
+| Leaderboards                 | Redis Sorted Sets                        |
+| API Rate Limiting            | Redis Atomic Counters                    |
+| Session Management           | Distributed Redis Storage                |
+| Analytics Counters           | Write-behind (with proper durability)    |
+| Static Content               | CDN Caching                              |
++------------------------------+------------------------------------------+
+
     

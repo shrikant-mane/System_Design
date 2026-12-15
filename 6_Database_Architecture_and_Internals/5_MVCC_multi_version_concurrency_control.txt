@@ -1,0 +1,40 @@
+What problem does MVCC solve?
+Suppose:
+    - User A reads a material record.
+    - User B updates that same material record.
+Should User A's read always wait for User B's write to finish?
+
+That could reduce concurrency dramatically.
+
+MVCC helps solve this by maintaining multiple versions of rows.
+
+
+MVCC advantages
+    - Readers and writers can work concurrently.
+    - Consistent snapshots.
+    - Reduced read/write blocking.
+    - Better concurrency for multi-user systems.
+
+
+Does MVCC mean there are no locks?
+    No.
+
+This is a common interview trap.
+MVCC does not eliminate locking.
+
+Databases still use locks for conflicting writes, explicit row locking, schema changes and other operations.
+
+PostgreSQL also needs to clean up obsolete row versions through vacuuming.
+
+Why?
+    Because old versions that are no longer visible to any active transaction eventually need to be reclaimed.
+
+    If cleanup falls behind, table and index bloat can become a performance problem.
+
+
+PostgreSQL's MVCC documentation explains snapshots and the interaction between reads and writes in detail. 
+PostgreSQL
+
+    Refer => Database Design => Concepts => Transactions_&_locks.txt
+
+

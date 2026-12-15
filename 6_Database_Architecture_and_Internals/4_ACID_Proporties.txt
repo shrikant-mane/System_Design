@@ -43,3 +43,6 @@ Transaction B
 Durability
 ================
 Commited data stays
+
+
+

@@ -27,6 +27,15 @@ and as a result, none of them can continue.
 EXAMPLE:
 Transaction A is waiting for Transaction B, while Transaction B is waiting for Transaction A.
 
+==============
+write conflict
+==============
+
+A write conflict happens when concurrent transactions attempt incompatible modifications to the same logical data.
+    For example, two users update the same batch status based on the same old version.
+
+
+
 ============================
 
 Optimistic Locking
@@ -152,8 +161,92 @@ It is mainly used for:
     Read scalability
     Fault tolerance
 
-=================================
 
+-----------------------
+Synchronous replication
+-----------------------
+
+    Application
+        |
+        v
+    Primary DB
+        |
+        v
+    Replica DB
+        |
+        v
+    Acknowledgment
+        |
+        v
+    Application receives success
+
+Advantages:
+    - Stronger durability guarantees when configured appropriately.
+    - Less chance of losing acknowledged changes during certain failures.
+
+Disadvantages:
+    - Higher write latency.
+    - Replicas can slow down writes.
+    - Availability may decrease if required acknowledgments cannot be obtained.
+
+
+-------------------------
+Asynchronous replication
+-------------------------
+
+Application
+    |
+    v
+Primary DB
+    |
+    +----> Acknowledge application
+    |
+    +----> Replicate changes asynchronously
+                  |
+                  v
+              Replica DB
+
+
+Advantages:
+    - Lower write latency.
+    - Better write availability when replicas are slow or disconnected.
+    - Replication can proceed independently of the application's immediate response.
+
+Disadvantages:
+    - Replicas can lag behind.
+    - A failover may lose some recently acknowledged writes, depending on the durability and failover 
+    configuration.
+
+
+---------------
+Replication Lag
+---------------
+Suppose:
+    1. User updates their profile.
+    2. The primary database saves the new email address.
+    3. Your application immediately reads from a replica.
+    4. The replica hasn't received the update yet.
+
+The user sees the old email address.
+
+This is called replication lag.
+
+Strategy 1: Read from primary after write
+    For critical operations, route reads to the primary.
+
+Strategy 2: Sticky reads
+    For a short period after a write, keep the user's reads routed to the primary or to a replica known to 
+    have caught up.
+
+Strategy 3: Wait for replication position
+    Use database-specific replication positions or consistency mechanisms to ensure a replica has processed 
+    the required change.
+
+Strategy 4: Accept eventual consistency
+    For noncritical information, displaying slightly stale data may be acceptable.
+
+
+=================================
 What is Database Sharding?
 
 Database sharding is a technique for splitting a large database into smaller pieces called

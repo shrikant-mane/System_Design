@@ -1,0 +1,170 @@
+What is a database page?
+
+A page is a fixed-size block of database storage.
+
+In PostgreSQL, the default page size is typically 8 KB.
+
+A page contains:
+    - Page header: metadata about the page.
+    - Item identifiers: references to row locations.
+    - Row data: actual stored records.
+    - Free space: space available for future data.
+
+
+===============
+## buffer pool
+===============
+Now imagine your application repeatedly requests the same employee record.
+
+Should PostgreSQL read the page from disk every time?
+    No.
+
+Databases maintain memory areas called buffer pools or buffer caches.
+
+Application
+     |
+     v
+PostgreSQL
+     |
+     v
+Check Buffer Pool
+     |
+     +---- Page found ----> Return data
+     |
+     +---- Page missing
+                |
+                v
+             Read from Disk
+                |
+                v
+          Store page in memory
+                |
+                v
+             Return data
+
+
+- Redis is an external application-level cache.
+- PostgreSQL shared buffers are an internal database page cache.
+    They solve related but different problems
+
+
+Primary Key
+    Uniquely identifies each record in a table
+
+Foreign Key
+    Establishes a relationship between two tables
+
+Unique Key
+    A unique constraint ensures that duplicate values are not allowed.
+
+
++------------------+----------------------+------------------------+
+| Feature          | Primary Key          | Unique Key             |
++------------------+----------------------+------------------------+
+| Uniqueness       | Yes                  | Yes                    |
+| NULL             | Not Allowed          | Depends on Database    |
+| Number per Table | Only One             | Multiple               |
+| Purpose          | Identify Each Row   | Enforce Uniqueness      |
++------------------+----------------------+------------------------+
+
+
+================
+Database Index
+================
+
+A separate data structure that helps the database locate records without scanning the entire table.
+
++-----------------------------------+-------------------------------+
+| Advantage                         | Disadvantage                  |
++-----------------------------------+-------------------------------+
+| Faster reads                      | Extra storage                 |
+| Faster filtering                  | Slower INSERT                 |
+| Faster lookups                    | Slower UPDATE                 |
+| Better sorting in supported cases| Slower DELETE                  |
+| Efficient joins                   | Index maintenance overhead    |
++-----------------------------------+-------------------------------+
+
+
+==============
+B-Tree Index
+==============
+
+It is designed to keep data sorted and support efficient searching, insertion and deletion.
+
+Ex:
+    CREATE INDEX idx_employee_salary
+    ON employees USING BTREE (salary);
+
++----------------------+-----------------------------------+-----------------+
+| Feature              | Binary Search Tree                | B-Tree          |
++----------------------+-----------------------------------+-----------------+
+| Children             | Maximum 2                         | Multiple        |
+| Balance              | Not necessarily                   | Maintained      |
+| Disk-oriented Design | Not ideal                         | Yes             |
+| Height               | Can become large                  | Usually small   |
+| Database Indexes     | Uncommon as direct storage index  | Very common     |
++----------------------+-----------------------------------+-----------------+
+
+
+B-Tree supports:
+    - Equality searches: =
+    - Range searches: >, <, BETWEEN
+    - Sorting: ORDER BY
+    - Prefix searches in suitable collations and operator classes.
+
+
+===========
+Hash Index
+===========
+
+A Hash Index uses a hash function to map a key to a hash bucket.
+
+
+Employee ID = 101
+        |
+        v
+   Hash Function
+        |
+        v
+    Bucket 5
+        |
+        v
+ Employee Record
+
+
+Ex:
+    CREATE INDEX idx_employee_department_hash
+    ON employees USING HASH (department);
+
+
++----------------------------+------------------------------------------------------+------------------------------------------+
+| Feature                    | B-Tree Index                                         | Hash Index                               |
++----------------------------+------------------------------------------------------+------------------------------------------+
+| Structure                  | Balanced tree structure                              | Hash table structure                     |
+| Working                    | Uses tree traversal to find values                   | Uses hash function to identify buckets   |
+| Default in PostgreSQL      | Yes                                                  | No                                       |
+| Equality (=)               | Supported                                            | Supported                                |
+| Range (>, <, >=, <=)       | Supported                                            | Not supported                            |
+| BETWEEN                    | Supported                                            | Not supported                            |
+| ORDER BY                   | Supported                                            | Not supported                            |
+| LIKE                       | Supports suitable patterns, e.g. LIKE 'abc%'         | Not supported                            |
+| Sorting                    | Maintains sorted index entries                       | Does not maintain sorted entries         |
+| Performance                | Efficient for equality and range queries             | Can be efficient for equality queries    |
+| Disk usage                 | Depends on indexed data and index structure          | Depends on indexed data and hash buckets |
+| Write operations           | Requires index maintenance                           | Requires index maintenance               |
+| Best use case              | General-purpose indexing                             | Equality-based lookups                   |
+| PostgreSQL syntax          | USING BTREE                                          | USING HASH                               |
++----------------------------+------------------------------------------------------+------------------------------------------+
+
+
+==================
+Composite Indexes
+==================
+
+A composite index is an index created on multiple columns.
+
+CREATE INDEX idx_employee_dept_salary
+ON employees(department_id, salary);
+
+Index is ordered first by department_id and then by salary.
+
